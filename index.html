@@ -122,17 +122,14 @@ footer {
     <p>BookFinder | Created by Deepasri S.</p>
     <p>Amazon Bestselling Books Dataset (2009–2019)</p>
 </footer>
-
-
+ 
 <script>
 let searchTimer;
 
 function searchBooks() {
     clearTimeout(searchTimer);
 
-    const query = document.getElementById("search")
-        .value.trim();
-
+    const query = document.getElementById("search").value.trim();
     const status = document.getElementById("status");
     const results = document.getElementById("results");
 
@@ -142,90 +139,73 @@ function searchBooks() {
         return;
     }
 
-    status.textContent = "Searching live books...";
+    status.textContent = "Searching books...";
     results.innerHTML = "";
 
     searchTimer = setTimeout(async () => {
         try {
             const url =
-                "https://www.googleapis.com/books/v1/volumes?q=" +
+                "https://openlibrary.org/search.json?q=" +
                 encodeURIComponent(query) +
-                "&maxResults=20&printType=books&country=IN";
+                "&fields=title,author_name,first_publish_year,cover_i,ratings_average,subject,key&limit=20";
 
             const response = await fetch(url);
 
             if (!response.ok) {
-                throw new Error("Search failed");
+                throw new Error("Unable to fetch books");
             }
 
             const data = await response.json();
-
-            let books = data.items || [];
+            let books = data.docs || [];
 
             const genre = document.getElementById("genre").value;
             const sort = document.getElementById("sort").value;
 
             if (genre !== "All") {
                 books = books.filter(book => {
-                    const categories =
-                        (book.volumeInfo.categories || [])
+                    const subjects = (book.subject || [])
                         .join(" ").toLowerCase();
 
                     return genre === "Fiction"
-                        ? categories.includes("fiction")
-                        : categories.includes("non-fiction") ||
-                          categories.includes("nonfiction");
+                        ? subjects.includes("fiction")
+                        : subjects.includes("non-fiction") ||
+                          subjects.includes("nonfiction");
                 });
             }
 
             if (sort === "rating") {
                 books.sort((a, b) =>
-                    (b.volumeInfo.averageRating || 0) -
-                    (a.volumeInfo.averageRating || 0)
+                    (b.ratings_average || 0) -
+                    (a.ratings_average || 0)
                 );
             }
 
-            if (sort === "price") {
-                books.sort((a, b) =>
-                    (a.saleInfo?.listPrice?.amount ?? Infinity) -
-                    (b.saleInfo?.listPrice?.amount ?? Infinity)
-                );
-            }
-
-            status.textContent =
-                books.length + " books found";
-
+            status.textContent = books.length + " books found";
             results.innerHTML = "";
 
             books.forEach(book => {
-                const info = book.volumeInfo || {};
                 const card = document.createElement("div");
                 card.className = "book";
 
                 const title = document.createElement("h3");
-                title.textContent = info.title || "Unknown title";
+                title.textContent = book.title || "Unknown title";
                 card.appendChild(title);
 
-                if (info.imageLinks?.thumbnail) {
+                if (book.cover_i) {
                     const image = document.createElement("img");
-                    image.src = info.imageLinks.thumbnail.replace(
-                        "http:", "https:"
-                    );
-                    image.alt = info.title || "Book cover";
+                    image.src =
+                        "https://covers.openlibrary.org/b/id/" +
+                        book.cover_i + "-M.jpg";
+                    image.alt = book.title || "Book cover";
                     image.style.width = "120px";
                     card.appendChild(image);
                 }
 
                 const details = [
-                    "Author: " + (info.authors || ["Unknown"]).join(", "),
-                    "Publisher: " + (info.publisher || "Not available"),
-                    "Published: " + (info.publishedDate || "Not available"),
-                    "Rating: " + (info.averageRating || "Not available"),
-                    "Category: " + (info.categories || ["Not available"]).join(", "),
-                    "Price: " +
-                    (book.saleInfo?.listPrice
-                        ? book.saleInfo.listPrice.amount + " " +
-                          book.saleInfo.listPrice.currencyCode
+                    "Author: " + (book.author_name || ["Unknown"]).join(", "),
+                    "Published: " + (book.first_publish_year || "Unknown"),
+                    "Rating: " + (book.ratings_average
+                        ? book.ratings_average.toFixed(1) + "/5"
                         : "Not available")
                 ];
 
@@ -236,7 +216,9 @@ function searchBooks() {
                 });
 
                 const link = document.createElement("a");
-                link.href = info.infoLink || info.previewLink || "#";
+                link.href = book.key
+                    ? "https://openlibrary.org" + book.key
+                    : "https://openlibrary.org";
                 link.textContent = "View Book";
                 link.target = "_blank";
                 link.rel = "noopener noreferrer";
@@ -251,15 +233,12 @@ function searchBooks() {
 
         } catch (error) {
             status.textContent =
-                "Unable to load books. Please try again.";
+                "Unable to load books. Please try again later.";
             console.error(error);
         }
     }, 400);
 }
 </script>
-
-
-
 </body>
 </html>
 
