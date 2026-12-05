@@ -27,7 +27,6 @@ header {
 }
 
 header h1 {
-    font-size: 32px;
     margin-bottom: 10px;
 }
 
@@ -41,7 +40,6 @@ header h1 {
     background: white;
     padding: 25px;
     border-radius: 12px;
-    box-shadow: 0 3px 12px #00000012;
 }
 
 input, select, button {
@@ -64,7 +62,6 @@ input {
 
 .controls select {
     flex: 1;
-    min-width: 140px;
 }
 
 button {
@@ -74,14 +71,9 @@ button {
     cursor: pointer;
 }
 
-button:hover {
-    background: #50508d;
-}
-
 #status {
     margin: 20px 0;
     text-align: center;
-    color: #555;
 }
 
 #results {
@@ -94,7 +86,6 @@ button:hover {
     background: white;
     padding: 18px;
     border-radius: 10px;
-    box-shadow: 0 3px 10px #00000012;
     text-align: center;
 }
 
@@ -131,12 +122,6 @@ footer {
     padding: 25px;
     color: #666;
 }
-
-@media (max-width: 600px) {
-    .controls {
-        flex-direction: column;
-    }
-}
 </style>
 </head>
 
@@ -149,19 +134,40 @@ footer {
 
 <main class="container">
 
-    <section class="search-box">
-        <input
-            type="text"
-            id="search"
-            placeholder="Search by book title or author name"
-        >
+<section class="search-box">
+    <input
+        type="text"
+        id="search"
+        placeholder="Search by book title or author name"
+    >
 
-        <div class="controls">
-            <select id="genre">
-                <option value="All">All Genres</option>
-                <option value="Fiction">Fiction</option>
-                <option value
+    <div class="controls">
+        <select id="genre">
+            <option value="All">All Genres</option>
+            <option value="Fiction">Fiction</option>
+            <option value="Non Fiction">Non Fiction</option>
+        </select>
+
+        <select id="sort">
+            <option value="default">Default Order</option>
+            <option value="title">Sort by Title</option>
+            <option value="year">Sort by Year</option>
+        </select>
+
+        <button onclick="searchBooks()">Search Books</button>
+    </div>
+</section>
+
+<p id="status">Search for your favourite books!</p>
+<section id="results"></section>
+
+</main>
+
+<footer>
+    BookFinder | Powered by Open Library
+</footer>
+
+<script>
 
 
-   
 
