@@ -295,9 +295,12 @@ signal: controller.signal
     } catch (error) {
         clearTimeout(timer);
 
-        status.textContent = error.name === "AbortError"
-            ? "Search timed out. Please try again."
-            : "Unable to connect. Please try again later.";
+    console.error("Book search error:", error);
+
+    status.textContent = error.name === "AbortError"
+        ? "Search timed out. Please try again."
+        : "Error: " + error.message;
+
     }
 }
 
