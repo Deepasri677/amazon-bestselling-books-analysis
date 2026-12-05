@@ -176,3 +176,49 @@ function searchBooks() {
         filtered.sort((a, b) =>
             Number(b["User Rating"]) - Number(a["User Rating"])
 
+    );
+  }
+
+  if (sort === "price") {
+    filtered.sort((a, b) =>
+      Number(a.Price) - Number(b.Price)
+    );
+  }
+
+  document.getElementById("status").textContent =
+    filtered.length + " matching books found";
+
+  const results = document.getElementById("results");
+  results.innerHTML = "";
+
+  filtered.slice(0, 100).forEach(book => {
+    const card = document.createElement("div");
+    card.className = "book";
+
+    const title = document.createElement("h3");
+    title.textContent = book.Name;
+    card.appendChild(title);
+
+    const details = [
+      "Author: " + book.Author,
+      "Rating: " + book["User Rating"],
+      "Price: $" + book.Price,
+      "Reviews: " + book.Reviews,
+      "Genre: " + book.Genre,
+      "Year: " + book.Year
+    ];
+
+    details.forEach(detail => {
+      const p = document.createElement("p");
+      p.textContent = detail;
+      card.appendChild(p);
+    });
+
+    results.appendChild(card);
+  });
+}
+
+</script>
+</body>
+</html>
+
