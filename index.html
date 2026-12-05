@@ -123,102 +123,143 @@ footer {
     <p>Amazon Bestselling Books Dataset (2009–2019)</p>
 </footer>
 
+
 <script>
-let books = [];
-
-const datasetURL =
-"https://raw.githubusercontent.com/aiplanethub/Datasets/master/Amazon%20Top%2050%20Bestselling%20Books%202009%20-%202019.csv";
-
-fetch(datasetURL)
-.then(response => {
-    if (!response.ok) throw new Error("Dataset loading failed");
-    return response.text();
-})
-.then(csv => {
-    const data = Papa.parse(csv, {
-        header: true,
-        skipEmptyLines: true,
-        dynamicTyping: true
-    });
-
-    books = data.data;
-
-    document.getElementById("status").textContent =
-        books.length + " books loaded successfully!";
-
-    searchBooks();
-})
-.catch(error => {
-    document.getElementById("status").textContent =
-        "Unable to load dataset. Please refresh.";
-    console.error(error);
-});
+let searchTimer;
 
 function searchBooks() {
+    clearTimeout(searchTimer);
+
     const query = document.getElementById("search")
-        .value.toLowerCase().trim();
+        .value.trim();
 
-    const genre = document.getElementById("genre").value;
-    const sort = document.getElementById("sort").value;
+    const status = document.getElementById("status");
+    const results = document.getElementById("results");
 
-    let filtered = books.filter(book => {
-        const title = String(book.Name || "").toLowerCase();
-        const author = String(book.Author || "").toLowerCase();
-        const category = String(book.Genre || "");
+    if (!query) {
+        status.textContent = "Enter a book title or author name.";
+        results.innerHTML = "";
+        return;
+    }
 
-        return (
-            (title.includes(query) || author.includes(query)) &&
-            (genre === "All" || category === genre)
-        );
-    });
+    status.textContent = "Searching live books...";
+    results.innerHTML = "";
 
-    if (sort === "rating") {
-        filtered.sort((a, b) =>
-            Number(b["User Rating"]) - Number(a["User Rating"])
+    searchTimer = setTimeout(async () => {
+        try {
+            const url =
+                "https://www.googleapis.com/books/v1/volumes?q=" +
+                encodeURIComponent(query) +
+                "&maxResults=20&printType=books&country=IN";
 
-    );
-  }
+            const response = await fetch(url);
 
-  if (sort === "price") {
-    filtered.sort((a, b) =>
-      Number(a.Price) - Number(b.Price)
-    );
-  }
+            if (!response.ok) {
+                throw new Error("Search failed");
+            }
 
-  document.getElementById("status").textContent =
-    filtered.length + " matching books found";
+            const data = await response.json();
 
-  const results = document.getElementById("results");
-  results.innerHTML = "";
+            let books = data.items || [];
 
-  filtered.slice(0, 100).forEach(book => {
-    const card = document.createElement("div");
-    card.className = "book";
+            const genre = document.getElementById("genre").value;
+            const sort = document.getElementById("sort").value;
 
-    const title = document.createElement("h3");
-    title.textContent = book.Name;
-    card.appendChild(title);
+            if (genre !== "All") {
+                books = books.filter(book => {
+                    const categories =
+                        (book.volumeInfo.categories || [])
+                        .join(" ").toLowerCase();
 
-    const details = [
-      "Author: " + book.Author,
-      "Rating: " + book["User Rating"],
-      "Price: $" + book.Price,
-      "Reviews: " + book.Reviews,
-      "Genre: " + book.Genre,
-      "Year: " + book.Year
-    ];
+                    return genre === "Fiction"
+                        ? categories.includes("fiction")
+                        : categories.includes("non-fiction") ||
+                          categories.includes("nonfiction");
+                });
+            }
 
-    details.forEach(detail => {
-      const p = document.createElement("p");
-      p.textContent = detail;
-      card.appendChild(p);
-    });
+            if (sort === "rating") {
+                books.sort((a, b) =>
+                    (b.volumeInfo.averageRating || 0) -
+                    (a.volumeInfo.averageRating || 0)
+                );
+            }
 
-    results.appendChild(card);
-  });
+            if (sort === "price") {
+                books.sort((a, b) =>
+                    (a.saleInfo?.listPrice?.amount ?? Infinity) -
+                    (b.saleInfo?.listPrice?.amount ?? Infinity)
+                );
+            }
+
+            status.textContent =
+                books.length + " books found";
+
+            results.innerHTML = "";
+
+            books.forEach(book => {
+                const info = book.volumeInfo || {};
+                const card = document.createElement("div");
+                card.className = "book";
+
+                const title = document.createElement("h3");
+                title.textContent = info.title || "Unknown title";
+                card.appendChild(title);
+
+                if (info.imageLinks?.thumbnail) {
+                    const image = document.createElement("img");
+                    image.src = info.imageLinks.thumbnail.replace(
+                        "http:", "https:"
+                    );
+                    image.alt = info.title || "Book cover";
+                    image.style.width = "120px";
+                    card.appendChild(image);
+                }
+
+                const details = [
+                    "Author: " + (info.authors || ["Unknown"]).join(", "),
+                    "Publisher: " + (info.publisher || "Not available"),
+                    "Published: " + (info.publishedDate || "Not available"),
+                    "Rating: " + (info.averageRating || "Not available"),
+                    "Category: " + (info.categories || ["Not available"]).join(", "),
+                    "Price: " +
+                    (book.saleInfo?.listPrice
+                        ? book.saleInfo.listPrice.amount + " " +
+                          book.saleInfo.listPrice.currencyCode
+                        : "Not available")
+                ];
+
+                details.forEach(detail => {
+                    const p = document.createElement("p");
+                    p.textContent = detail;
+                    card.appendChild(p);
+                });
+
+                const link = document.createElement("a");
+                link.href = info.infoLink || info.previewLink || "#";
+                link.textContent = "View Book";
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                card.appendChild(link);
+
+                results.appendChild(card);
+            });
+
+            if (books.length === 0) {
+                status.textContent = "No matching books found.";
+            }
+
+        } catch (error) {
+            status.textContent =
+                "Unable to load books. Please try again.";
+            console.error(error);
+        }
+    }, 400);
 }
-
 </script>
+
+
+
 </body>
 </html>
 
