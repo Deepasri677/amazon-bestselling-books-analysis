@@ -168,6 +168,7 @@ footer {
 </footer>
 
 <script>
+
 async function searchBooks() {
     const query = document.getElementById("search").value.trim();
     const status = document.getElementById("status");
@@ -187,8 +188,13 @@ async function searchBooks() {
         encodeURIComponent(query) +
         "&fields=title,author_name,first_publish_year,cover_i,subject,key&limit=30";
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+
     try {
-        const response = await fetch(url);
+        const response = await fetch(url, {
+            signal: controller.signal
+        });
 
         if (!response.ok) {
             throw new Error("Book service unavailable.");
@@ -196,6 +202,8 @@ async function searchBooks() {
 
         const data = await response.json();
         let books = data.docs || [];
+
+        clearTimeout(timer);
 
         const genre = document.getElementById("genre").value;
 
@@ -279,8 +287,11 @@ async function searchBooks() {
         });
 
     } catch (error) {
-        status.textContent =
-            "Unable to connect. Please try again later.";
+        clearTimeout(timer);
+
+        status.textContent = error.name === "AbortError"
+            ? "Search timed out. Please try again."
+            : "Unable to connect. Please try again later.";
     }
 }
 
