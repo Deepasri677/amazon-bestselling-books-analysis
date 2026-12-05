@@ -2,101 +2,177 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Amazon Books Analysis</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookFinder - Discover Books</title>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 
-    <style>
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f6f9;
-            color: #333;
-        }
+<style>
+* { box-sizing: border-box; }
 
-        header {
-            background: #172554;
-            color: white;
-            text-align: center;
-            padding: 50px 20px;
-        }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f5f7;
+    color: #222;
+}
 
-        section {
-            background: white;
-            max-width: 850px;
-            margin: 25px auto;
-            padding: 25px;
-            border-radius: 12px;
-        }
+header {
+    background: #193c32;
+    color: white;
+    text-align: center;
+    padding: 40px 15px;
+}
 
-        h2 {
-            color: #172554;
-        }
+header h1 { font-size: 36px; }
 
-        img {
-            width: 100%;
-            margin: 15px 0;
-            border-radius: 8px;
-        }
+.search-area {
+    background: white;
+    padding: 25px;
+    margin: 30px auto;
+    max-width: 900px;
+    text-align: center;
+    border-radius: 12px;
+}
 
-        footer {
-            background: #172554;
-            color: white;
-            text-align: center;
-            padding: 20px;
-        }
-    </style>
+input, select {
+    padding: 14px;
+    margin: 8px;
+    border: 1px solid #aaa;
+    border-radius: 7px;
+    font-size: 15px;
+}
+
+input { width: 65%; }
+
+#results {
+    max-width: 1100px;
+    margin: auto;
+    padding: 15px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 20px;
+}
+
+.book {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    border-top: 5px solid #527968;
+    box-shadow: 0 3px 10px #0001;
+}
+
+.book h3 { color: #193c32; }
+
+.book p {
+    color: #555;
+    line-height: 1.5;
+}
+
+#status {
+    text-align: center;
+    padding: 15px;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    background: #193c32;
+    color: white;
+    margin-top: 30px;
+}
+</style>
 </head>
 
 <body>
 
 <header>
-    <h1>📚 Amazon Best-Selling Books Analysis</h1>
-    <p>Python Data Analysis Project | 2009–2019</p>
+    <h1>📚 BookFinder</h1>
+    <p>Search Books by Author or Book Name</p>
 </header>
 
-<section>
-    <h2>About the Project</h2>
-    <p>
-        This project analyzes Amazon's Top 50 Bestselling Books
-        dataset from 2009 to 2019 using Python.
-    </p>
-    <p>
-        It explores book ratings, reviews, authors, genres and yearly trends.
-    </p>
-</section>
+<div class="search-area">
+    <h2>Find Your Favourite Book</h2>
 
-<section>
-    <h2>Technologies Used</h2>
-    <p>Python | Pandas | NumPy | Matplotlib</p>
-</section>
+    <input
+        type="text"
+        id="search"
+        placeholder="Search author or book name..."
+        oninput="searchBooks()">
 
-<section>
-    <h2>Dataset</h2>
-    <p>550 records | 7 columns | 11 years</p>
-    <p>Categories: Fiction and Non Fiction</p>
-</section>
+    <br>
 
-<section>
-    <h2>Project Visualizations</h2>
+    <select id="genre" onchange="searchBooks()">
+        <option value="All">All Genres</option>
+        <option value="Fiction">Fiction</option>
+        <option value="Non Fiction">Non Fiction</option>
+    </select>
 
-    <h3>Top Rated Books</h3>
-    <img src="top_rated_books.png" alt="Top rated books">
+    <select id="sort" onchange="searchBooks()">
+        <option value="default">Default Order</option>
+        <option value="rating">Highest Rating</option>
+        <option value="price">Lowest Price</option>
+    </select>
+</div>
 
-    <h3>Top Authors</h3>
-    <img src="top_authors.png" alt="Top authors">
-
-    <h3>Genre Distribution</h3>
-    <img src="genre_distribution.png" alt="Genre distribution">
-
-    <h3>Year Analysis</h3>
-    <img src="year_analysis.png" alt="Year analysis">
-</section>
+<div id="status">Loading books...</div>
+<div id="results"></div>
 
 <footer>
-    <p>Created by Deepasri S.</p>
-    <p>B.Tech Artificial Intelligence and Machine Learning</p>
+    <p>BookFinder | Created by Deepasri S.</p>
+    <p>Amazon Bestselling Books Dataset (2009–2019)</p>
 </footer>
 
-</body>
-</html>
+<script>
+let books = [];
+
+const datasetURL =
+"https://raw.githubusercontent.com/aiplanethub/Datasets/master/Amazon%20Top%2050%20Bestselling%20Books%202009%20-%202019.csv";
+
+fetch(datasetURL)
+.then(response => {
+    if (!response.ok) throw new Error("Dataset loading failed");
+    return response.text();
+})
+.then(csv => {
+    const data = Papa.parse(csv, {
+        header: true,
+        skipEmptyLines: true,
+        dynamicTyping: true
+    });
+
+    books = data.data;
+
+    document.getElementById("status").textContent =
+        books.length + " books loaded successfully!";
+
+    searchBooks();
+})
+.catch(error => {
+    document.getElementById("status").textContent =
+        "Unable to load dataset. Please refresh.";
+    console.error(error);
+});
+
+function searchBooks() {
+    const query = document.getElementById("search")
+        .value.toLowerCase().trim();
+
+    const genre = document.getElementById("genre").value;
+    const sort = document.getElementById("sort").value;
+
+    let filtered = books.filter(book => {
+        const title = String(book.Name || "").toLowerCase();
+        const author = String(book.Author || "").toLowerCase();
+        const category = String(book.Genre || "");
+
+        return (
+            (title.includes(query) || author.includes(query)) &&
+            (genre === "All" || category === genre)
+        );
+    });
+
+    if (sort === "rating") {
+        filtered.sort((a, b) =>
+            Number(b["User Rating"]) - Number(a["User Rating"])
+
