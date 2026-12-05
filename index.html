@@ -4,82 +4,138 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BookFinder - Discover Books</title>
-<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<title>BookFinder</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
 
 body {
-    margin: 0;
     font-family: Arial, sans-serif;
-    background: #f4f5f7;
+    background: #f4f5f9;
     color: #222;
 }
 
 header {
-    background: #193c32;
+    background: #24243e;
     color: white;
     text-align: center;
-    padding: 40px 15px;
+    padding: 35px 15px;
 }
 
-header h1 { font-size: 36px; }
+header h1 {
+    font-size: 32px;
+    margin-bottom: 10px;
+}
 
-.search-area {
+.container {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 20px;
+}
+
+.search-box {
     background: white;
     padding: 25px;
-    margin: 30px auto;
-    max-width: 900px;
-    text-align: center;
     border-radius: 12px;
+    box-shadow: 0 3px 12px #00000012;
 }
 
-input, select {
-    padding: 14px;
-    margin: 8px;
-    border: 1px solid #aaa;
-    border-radius: 7px;
+input, select, button {
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
     font-size: 15px;
 }
 
-input { width: 65%; }
+input {
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.controls select {
+    flex: 1;
+    min-width: 140px;
+}
+
+button {
+    background: #37376b;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #50508d;
+}
+
+#status {
+    margin: 20px 0;
+    text-align: center;
+    color: #555;
+}
 
 #results {
-    max-width: 1100px;
-    margin: auto;
-    padding: 15px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 20px;
 }
 
 .book {
     background: white;
-    padding: 20px;
-    border-radius: 12px;
-    border-top: 5px solid #527968;
-    box-shadow: 0 3px 10px #0001;
+    padding: 18px;
+    border-radius: 10px;
+    box-shadow: 0 3px 10px #00000012;
+    text-align: center;
 }
 
-.book h3 { color: #193c32; }
+.book img {
+    width: 120px;
+    height: 170px;
+    object-fit: contain;
+    margin: 12px auto;
+}
+
+.book h3 {
+    font-size: 17px;
+    margin-bottom: 10px;
+}
 
 .book p {
     color: #555;
-    line-height: 1.5;
+    font-size: 14px;
+    margin: 8px 0;
 }
 
-#status {
-    text-align: center;
-    padding: 15px;
+.book a {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 9px 15px;
+    background: #37376b;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
 }
 
 footer {
     text-align: center;
     padding: 25px;
-    background: #193c32;
-    color: white;
-    margin-top: 30px;
+    color: #666;
+}
+
+@media (max-width: 600px) {
+    .controls {
+        flex-direction: column;
+    }
 }
 </style>
 </head>
@@ -87,158 +143,25 @@ footer {
 <body>
 
 <header>
-    <h1>📚 BookFinder</h1>
-    <p>Search Books by Author or Book Name</p>
+    <h1>BookFinder</h1>
+    <p>Discover books from around the world</p>
 </header>
 
-<div class="search-area">
-    <h2>Find Your Favourite Book</h2>
+<main class="container">
 
-    <input
-        type="text"
-        id="search"
-        placeholder="Search author or book name..."
-        oninput="searchBooks()">
+    <section class="search-box">
+        <input
+            type="text"
+            id="search"
+            placeholder="Search by book title or author name"
+        >
 
-    <br>
+        <div class="controls">
+            <select id="genre">
+                <option value="All">All Genres</option>
+                <option value="Fiction">Fiction</option>
+                <option value
 
-    <select id="genre" onchange="searchBooks()">
-        <option value="All">All Genres</option>
-        <option value="Fiction">Fiction</option>
-        <option value="Non Fiction">Non Fiction</option>
-    </select>
 
-    <select id="sort" onchange="searchBooks()">
-        <option value="default">Default Order</option>
-        <option value="rating">Highest Rating</option>
-        <option value="price">Lowest Price</option>
-    </select>
-</div>
-
-<div id="status">Loading books...</div>
-<div id="results"></div>
-
-<footer>
-    <p>BookFinder | Created by Deepasri S.</p>
-    <p>Amazon Bestselling Books Dataset (2009–2019)</p>
-</footer>
- 
-<script>
-let searchTimer;
-
-function searchBooks() {
-    clearTimeout(searchTimer);
-
-    const query = document.getElementById("search").value.trim();
-    const status = document.getElementById("status");
-    const results = document.getElementById("results");
-
-    if (!query) {
-        status.textContent = "Enter a book title or author name.";
-        results.innerHTML = "";
-        return;
-    }
-
-    status.textContent = "Searching books...";
-    results.innerHTML = "";
-
-    searchTimer = setTimeout(async () => {
-        try {
-            const url =
-    "https://openlibrary.org/search.json?q=" +
-    encodeURIComponent(query) +
-                "&fields=title,author_name,first_publish_year,cover_i,ratings_average,subject,key&limit=20";
-
-            const response = await fetch(url);
-
-            if (!response.ok) {
-                throw new Error("Unable to fetch books");
-            }
-
-            const data = await response.json();
-            let books = data.docs || [];
-
-            const genre = document.getElementById("genre").value;
-            const sort = document.getElementById("sort").value;
-
-            if (genre !== "All") {
-                books = books.filter(book => {
-                    const subjects = (book.subject || [])
-                        .join(" ").toLowerCase();
-
-                    return genre === "Fiction"
-                        ? subjects.includes("fiction")
-                        : subjects.includes("non-fiction") ||
-                          subjects.includes("nonfiction");
-                });
-            }
-
-            if (sort === "rating") {
-                books.sort((a, b) =>
-                    (b.ratings_average || 0) -
-                    (a.ratings_average || 0)
-                );
-            }
-
-            status.textContent = books.length + " books found";
-            results.innerHTML = "";
-
-            books.forEach(book => {
-                const card = document.createElement("div");
-                card.className = "book";
-
-                const title = document.createElement("h3");
-                title.textContent = book.title || "Unknown title";
-                card.appendChild(title);
-
-                if (book.cover_i) {
-                    const image = document.createElement("img");
-                    image.src =
-    "https://covers.openlibrary.org/b/id/" +
-    book.cover_i + "-M.jpg";
-                    image.alt = book.title || "Book cover";
-                    image.style.width = "120px";
-                    card.appendChild(image);
-                }
-
-                const details = [
-                    "Author: " + (book.author_name || ["Unknown"]).join(", "),
-                    "Published: " + (book.first_publish_year || "Unknown"),
-                    "Rating: " + (book.ratings_average
-                        ? book.ratings_average.toFixed(1) + "/5"
-                        : "Not available")
-                ];
-
-                details.forEach(detail => {
-                    const p = document.createElement("p");
-                    p.textContent = detail;
-                    card.appendChild(p);
-                });
-
-                const link = document.createElement("a");
-                link.href = book.key
-    ? "https://openlibrary.org" + book.key
-    : "https://openlibrary.org";
-                link.textContent = "View Book";
-                link.target = "_blank";
-                link.rel = "noopener noreferrer";
-                card.appendChild(link);
-
-                results.appendChild(card);
-            });
-
-            if (books.length === 0) {
-                status.textContent = "No matching books found.";
-            }
-
-        } catch (error) {
-            status.textContent =
-                "Unable to load books. Please try again later.";
-            console.error(error);
-        }
-    }, 400);
-}
-</script>
-</body>
-</html>
+   
 
