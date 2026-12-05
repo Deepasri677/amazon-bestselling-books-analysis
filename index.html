@@ -193,7 +193,13 @@ async function searchBooks() {
 
     try {
         const response = await fetch(apiUrl, {
-            signal: controller.signal
+method: "GET",
+mode: "cors",
+cache: "no-store",
+headers: {
+"Accept": "application/json"
+},
+signal: controller.signal
         });
 
         if (!response.ok) {
