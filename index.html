@@ -145,8 +145,8 @@ function searchBooks() {
     searchTimer = setTimeout(async () => {
         try {
             const url =
-                "https://openlibrary.org/search.json?q="
-                encodeURIComponent(query) +
+    "https://openlibrary.org/search.json?q=" +
+    encodeURIComponent(query) +
                 "&fields=title,author_name,first_publish_year,cover_i,ratings_average,subject,key&limit=20";
 
             const response = await fetch(url);
@@ -194,8 +194,8 @@ function searchBooks() {
                 if (book.cover_i) {
                     const image = document.createElement("img");
                     image.src =
-                        "https://covers.openlibrary.org/b/id/" +
-                        book.cover_i + "-M.jpg";
+    "https://covers.openlibrary.org/b/id/" +
+    book.cover_i + "-M.jpg";
                     image.alt = book.title || "Book cover";
                     image.style.width = "120px";
                     card.appendChild(image);
@@ -217,8 +217,8 @@ function searchBooks() {
 
                 const link = document.createElement("a");
                 link.href = book.key
-                    ? "https://openlibrary.org" + book.key
-                    : "https://openlibrary.org";
+    ? "https://openlibrary.org" + book.key
+    : "https://openlibrary.org";
                 link.textContent = "View Book";
                 link.target = "_blank";
                 link.rel = "noopener noreferrer";
