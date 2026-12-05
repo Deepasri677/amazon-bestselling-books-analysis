@@ -168,6 +168,140 @@ footer {
 </footer>
 
 <script>
+async function searchBooks() {
+    const query = document.getElementById("search").value.trim();
+    const status = document.getElementById("status");
+    const results = document.getElementById("results");
 
+    results.innerHTML = "";
 
+    if (!query) {
+        status.textContent = "Please enter a book title or author.";
+        return;
+    }
 
+    status.textContent = "Searching for books...";
+
+    const url =
+        "https://openlibrary.org/search.json?q=" +
+        encodeURIComponent(query) +
+        "&fields=title,author_name,first_publish_year,cover_i,subject,key&limit=30";
+
+    try {
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error("Book service unavailable.");
+        }
+
+        const data = await response.json();
+        let books = data.docs || [];
+
+        const genre = document.getElementById("genre").value;
+
+        if (genre === "Fiction") {
+            books = books.filter(book =>
+                (book.subject || []).some(s =>
+                    s.toLowerCase().includes("fiction")
+                )
+            );
+        }
+
+        if (genre === "Non Fiction") {
+            books = books.filter(book =>
+                (book.subject || []).some(s =>
+                    s.toLowerCase().includes("nonfiction") ||
+                    s.toLowerCase().includes("non-fiction")
+                )
+            );
+        }
+
+        const sort = document.getElementById("sort").value;
+
+        if (sort === "title") {
+            books.sort((a, b) =>
+                (a.title || "").localeCompare(b.title || "")
+            );
+        }
+
+        if (sort === "year") {
+            books.sort((a, b) =>
+                (b.first_publish_year || 0) -
+                (a.first_publish_year || 0)
+            );
+        }
+
+        if (books.length === 0) {
+            status.textContent = "No matching books found.";
+            return;
+        }
+
+        status.textContent = "Found " + books.length + " books.";
+
+        books.forEach(book => {
+            const card = document.createElement("div");
+            card.className = "book";
+
+            const image = document.createElement("img");
+            image.alt = "Book cover";
+            image.src = book.cover_i
+                ? "https://covers.openlibrary.org/b/id/" +
+                  book.cover_i + "-M.jpg"
+                : "https://placehold.co/120x170?text=No+Cover";
+
+            image.onerror = function() {
+                this.src = "https://placehold.co/120x170?text=No+Cover";
+            };
+
+            const title = document.createElement("h3");
+            title.textContent = book.title || "Unknown Title";
+
+            const author = document.createElement("p");
+            author.textContent = "Author: " +
+                (book.author_name
+                    ? book.author_name.join(", ")
+                    : "Unknown Author");
+
+            const year = document.createElement("p");
+            year.textContent = "First published: " +
+                (book.first_publish_year || "Not available");
+
+            const link = document.createElement("a");
+            link.textContent = "View Book";
+            link.href = book.key
+                ? "https://openlibrary.org" + book.key
+                : "https://openlibrary.org";
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+
+            card.append(image, title, author, year, link);
+            results.appendChild(card);
+        });
+
+    } catch (error) {
+        status.textContent =
+            "Unable to connect. Please try again later.";
+    }
+}
+
+document.getElementById("search").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        searchBooks();
+    }
+});
+
+document.getElementById("genre").addEventListener("change", function() {
+    if (document.getElementById("search").value.trim()) {
+        searchBooks();
+    }
+});
+
+document.getElementById("sort").addEventListener("change", function() {
+    if (document.getElementById("search").value.trim()) {
+        searchBooks();
+    }
+});
+
+</script>
+</body>
+</html>
